@@ -2754,6 +2754,15 @@ def handle_push_sweep_posttooluse(input_data):
     """
     tool_input = input_data.get("tool_input", {}) or {}
     tool_response = input_data.get("tool_response", {}) or {}
+    # Codex can supply the shell result as plain text or text blocks.
+    # Keep the complete output for the push-range parser. Claude uses a dict.
+    if isinstance(tool_response, list):
+        tool_response = "\n".join(
+            str(part.get("text", "")) if isinstance(part, dict) else str(part)
+            for part in tool_response
+        )
+    if not isinstance(tool_response, dict):
+        tool_response = {"stdout": str(tool_response)}
     command = tool_input.get("command", "") or ""
     cwd = input_data.get("cwd")
     session_id = input_data.get("session_id", "")
